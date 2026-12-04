@@ -1,12 +1,16 @@
 // ==UserScript==
 // @name         Vimium Mouseenter Hover Bridge
-// @namespace    https://github.com/Chromiell
-// @version      1.0.0
+// @namespace    https://github.com/Chromiell/TamperMonkeyVimiumHoverBridge
+// @version      1.1.0
 // @description  Bridges Vimium's synthetic mouseover/mouseout to mouseenter/mouseleave so hover menus open on sites that listen only for mouseenter
 // @author       Chromiell
 // @match        *://*/*
 // @grant        none
 // @run-at       document-start
+// @homepageURL  https://github.com/Chromiell/TamperMonkeyVimiumHoverBridge
+// @supportURL   https://github.com/Chromiell/TamperMonkeyVimiumHoverBridge/issues
+// @updateURL    https://raw.githubusercontent.com/Chromiell/TamperMonkeyVimiumHoverBridge/main/vimium-hover-bridge.user.js
+// @downloadURL  https://raw.githubusercontent.com/Chromiell/TamperMonkeyVimiumHoverBridge/main/vimium-hover-bridge.user.js
 // ==/UserScript==
 
 (function () {

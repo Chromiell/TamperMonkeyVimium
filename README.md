@@ -11,6 +11,7 @@ This script restores the expected behaviour generically: it finds the nearest ho
 ## 🚀 Key Features
 
 - **Generic:** Works with any native horizontal scroller on any site. No selector list, no per-site configuration.
+- **Vimium-Style Smoothing:** Animated with `requestAnimationFrame`. A tap settles in about 100 ms and holding scrolls continuously, without waiting for the OS key-repeat delay. The defaults mirror Vimium's 60 px scroll step.
 - **Three target sources:** The focused element, the element under the pointer, and the last clicked element, in that order.
 - **Shadow DOM Aware:** Walks through `composedParent` and descends `shadowRoot.activeElement`, so grids inside web components are covered.
 - **Focus Friendly:** Focusing a checkbox, radio, or button and pressing `h`/`l` still scrolls. Typing in text inputs, textareas, selects, and contenteditables is left untouched.
@@ -71,11 +72,17 @@ That means it works whether you Tab into the grid, click a cell, or just leave t
 
 ## ⚙️ Configuration
 
-Only one value is meant to be edited:
+Three values control the feel. The defaults are tuned to match Vimium with **Scroll step size 60 px** and **Use smooth scrolling** enabled:
 
 ```js
-const STEP = 250; // Pixels per key press. Adjust to taste.
+const STEP = 60;         // Pixels added to the target on each key press.
+const HOLD_SPEED = 960;  // Pixels per second while the key is held.
+const SMOOTH_TAU = 33;   // Easing time constant in ms. Smaller is snappier.
 ```
+
+- `STEP` is the distance a single tap travels. Raise it if 60 px feels too short on a very wide table.
+- `HOLD_SPEED` is the continuous speed while the key is down. Vimium's calibrated hold speed with a 60 px step works out to roughly 960 px/s.
+- `SMOOTH_TAU` controls the ease-out. At the default, a step is ~95% complete after roughly 100 ms, matching Vimium's single-step animation. Set it very small (for example `1`) for near-instant jumps.
 
 Debug logging is available at runtime; see below.
 
@@ -87,8 +94,11 @@ h / l / Alt+h / Alt+l
             └── pick a target: focused element → hovered element → last click
                     └── walk up the composed tree
                             └── first overflow-x: auto | scroll container
-                                    └── scrollLeft ± STEP
+                                    └── add STEP to the target
+                                            └── requestAnimationFrame eases scrollLeft towards it
 ```
+
+A key press never jumps the container. It moves a target `STEP` pixels ahead and an animation loop eases `scrollLeft` towards that target. Releasing the key stops adding distance and lets the animation settle. Holding the key keeps extending the target at `HOLD_SPEED`, so scrolling stays continuous instead of pausing for the operating system's key-repeat delay.
 
 If the whole walk finds no horizontal scroller, the script scrolls `document.scrollingElement`, matching what the arrow keys do on a normal page.
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vimium Scroll
 // @namespace    https://github.com/Chromiell/TamperMonkeyVimiumScroll
-// @version      2.0.0
+// @version      2.0.1
 // @description  Makes h/j/k/l smoothly scroll the focused, hovered, or last-clicked container on both axes, instead of only the page
 // @author       Chromiell
 // @match        *://*/*
@@ -47,6 +47,7 @@
     const STEP = 60; // Pixels added to the target on each step key press.
     const HOLD_SPEED = 960; // Pixels per second while a key is held.
     const SMOOTH_TAU = 33; // Easing time constant in ms. Smaller is snappier.
+    const REPEAT_GRACE = 80; // ms to merge an auto-repeat delivered as keyup+keydown.
 
     const DEBUG = (() => {
         try {
@@ -237,6 +238,11 @@
         y: createAnimator("y"),
     };
 
+    // Keys this script has taken over and whose keyup has not arrived yet.
+    // Used to swallow auto-repeat even after the scroll animation has settled
+    // at an edge and no `held` state remains.
+    const downKeys = new Set();
+
     function animate(animator, timestamp) {
         if (!animator.scroller) return;
 
@@ -244,10 +250,13 @@
         const elapsed = Math.max(0, Math.min(64, timestamp - animator.lastTime));
         animator.lastTime = timestamp;
 
-        if (animator.held && animator.held.scroller === scroller) {
-            animator.target = Math.min(
-                maxScroll(scroller, animator.axis),
-                animator.target + (animator.held.direction * HOLD_SPEED * elapsed) / 1000,
+        if (animator.held && !animator.held.paused && animator.held.scroller === scroller) {
+            animator.target = Math.max(
+                0,
+                Math.min(
+                    maxScroll(scroller, animator.axis),
+                    animator.target + (animator.held.direction * HOLD_SPEED * elapsed) / 1000,
+                ),
             );
         }
 
@@ -256,6 +265,7 @@
 
         if (Math.abs(remaining) < 0.5) {
             setScroll(scroller, animator.axis, animator.target);
+            if (animator.held && animator.held.timer) clearTimeout(animator.held.timer);
             animator.scroller = null;
             animator.held = null;
             return;
@@ -280,6 +290,7 @@
         if (animator.scroller && animator.scroller !== scroller) {
             cancelAnimationFrame(animator.frame);
             animator.scroller = null;
+            if (animator.held && animator.held.timer) clearTimeout(animator.held.timer);
             animator.held = null;
         }
 
@@ -295,7 +306,8 @@
             Math.min(maxScroll(scroller, animator.axis), animator.target + direction * step),
         );
 
-        animator.held = { scroller, direction, key };
+        if (animator.held && animator.held.timer) clearTimeout(animator.held.timer);
+        animator.held = { scroller, direction, key, paused: false, timer: null };
 
         if (!animator.frame) {
             animator.lastTime = performance.now();
@@ -350,9 +362,38 @@
         KeyU: { axis: "y", direction: -1, kind: "page" },
     };
 
+    function animatorHolding(code) {
+        for (const animator of Object.values(animators)) {
+            if (animator.held && animator.held.key === code) return animator;
+        }
+        return null;
+    }
+
+    function resumeHold(animator) {
+        const hold = animator.held;
+        if (!hold) return;
+
+        hold.paused = false;
+        if (hold.timer) {
+            clearTimeout(hold.timer);
+            hold.timer = null;
+        }
+    }
+
     function releaseKey(code) {
         for (const animator of Object.values(animators)) {
-            if (animator.held && animator.held.key === code) animator.held = null;
+            const hold = animator.held;
+            if (!hold || hold.key !== code) continue;
+
+            // Stop accelerating immediately, but keep the hold briefly. Some
+            // platforms deliver auto-repeat as a keyup followed by a keydown a
+            // few milliseconds later; without this grace the repeat would be
+            // mistaken for a fresh press and add a large extra step.
+            hold.paused = true;
+            if (hold.timer) clearTimeout(hold.timer);
+            hold.timer = setTimeout(() => {
+                if (animator.held === hold) animator.held = null;
+            }, REPEAT_GRACE);
         }
     }
 
@@ -367,10 +408,22 @@
             if (isTextEntry(deepActiveElement())) return;
             if (vimiumIsHinting()) return;
 
-            // Holding is handled by the animation loop; ignore OS auto-repeat.
-            if (event.repeat) return;
+            // Auto-repeat must not add another step -- that is what caused the
+            // jump once the OS repeat delay ended -- and it must not reach the
+            // page either, since this key is already driving a scroll.
+            const holding = animatorHolding(event.code);
+            const owned = downKeys.has(event.code);
+            if (event.repeat || owned || holding) {
+                if (holding) resumeHold(holding);
+                if (owned || holding) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
+                return;
+            }
 
             if (scrollFor({ ...binding, key: event.code })) {
+                downKeys.add(event.code);
                 event.preventDefault();
             }
         },
@@ -380,6 +433,7 @@
     window.addEventListener(
         "keyup",
         (event) => {
+            downKeys.delete(event.code);
             releaseKey(event.code);
         },
         true,
@@ -387,7 +441,11 @@
 
     // If a keyup is missed (window blur, tab switch), stop accelerating.
     function releaseAll() {
-        for (const animator of Object.values(animators)) animator.held = null;
+        downKeys.clear();
+        for (const animator of Object.values(animators)) {
+            if (animator.held && animator.held.timer) clearTimeout(animator.held.timer);
+            animator.held = null;
+        }
     }
 
     window.addEventListener(

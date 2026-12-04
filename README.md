@@ -119,6 +119,8 @@ h / l / j / k / d / u / Alt+…
 
 Each axis has its own animator, so a horizontal and a vertical animation can run at the same time without interfering. A key press never jumps the container: it moves a target ahead and the animation loop eases the scroll position towards it. Releasing the key stops adding distance and lets the animation settle. Holding the key keeps extending the target at `HOLD_SPEED`, so scrolling stays continuous instead of pausing for the operating system's key-repeat delay.
 
+OS auto-repeat events are swallowed while a key is held: they neither add extra steps nor leak to the page, so the scroll speed stays constant when the system's repeat delay ends.
+
 If the whole walk finds no scrollable element on that axis, the script scrolls `document.scrollingElement`, matching what the arrow keys do on a normal page.
 
 The `overflow` check is intentionally narrow: `auto`, `scroll`, and `overlay` are treated as real scrollers. `overflow: hidden` is used only as a fallback, because some grids hide the native scrollbar but still drive `scrollTop`/`scrollLeft` themselves.

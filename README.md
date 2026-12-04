@@ -32,7 +32,7 @@ Install **Tampermonkey** or **Violentmonkey**:
 
 Once the extension is installed, click the link below to let Tampermonkey parse and install the script automatically:
 
-👉 **[Click here to Install/Update the Script](https://raw.githubusercontent.com/Chromiell/TamperMonkeyVimiumHoverBridge/refs/heads/main/vimium-hover-bridge.user.js)**
+👉 **[Click here to Install/Update the Script](https://raw.githubusercontent.com/Chromiell/TamperMonkeyVimiumHoverBridge/b63c6c5/vimium-hover-bridge.user.js)**
 
 Tampermonkey opens its installation screen and shows the script header. Click **Install**.
 

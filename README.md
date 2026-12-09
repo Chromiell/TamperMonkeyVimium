@@ -158,6 +158,8 @@ Each axis has its own animator, so a horizontal and a vertical animation can run
 
 OS auto-repeat events are swallowed while a key is held: they neither add extra steps nor leak to the page, so the scroll speed stays constant when the system's repeat delay ends.
 
+Other scroll sources always win. If the scroller's position changes outside the animator -- for example Vimium's `gg`/`G`/page commands, the native Home/End keys, the mouse wheel, or a page script -- the animation is abandoned instead of pulling the page back towards its old target. That keeps the two smooth-scroll implementations from fighting each other.
+
 If the whole walk finds no scrollable element on that axis, the script scrolls `document.scrollingElement`, matching what the arrow keys do on a normal page.
 
 The `overflow` check is intentionally narrow: `auto`, `scroll`, and `overlay` are treated as real scrollers. `overflow: hidden` is used only as a fallback, because some grids hide the native scrollbar but still drive `scrollTop`/`scrollLeft` themselves.

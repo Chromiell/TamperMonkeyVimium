@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vimium Scroll + Hover Bridge
 // @namespace    https://github.com/Chromiell/TamperMonkeyVimium
-// @version      1.0.0
+// @version      1.0.1
 // @description  Smooth h/j/k/l scrolling for inner containers, plus a Vimium hover/focus hint bridge that fires mouseenter/mouseleave on any site
 // @author       Chromiell
 // @match        *://*/*
@@ -248,6 +248,10 @@
                 axis,
                 scroller: null,
                 target: 0,
+                // Position this animator last wrote. If the scroller is
+                // somewhere else on the next frame, another scroll source
+                // moved it and we must yield instead of dragging it back.
+                applied: null,
                 frame: 0,
                 lastTime: 0,
                 held: null,
@@ -271,6 +275,27 @@
             const elapsed = Math.max(0, Math.min(64, timestamp - animator.lastTime));
             animator.lastTime = timestamp;
 
+            /*
+             * Vimium's gg/G/page commands, the browser's native Home/End, the
+             * wheel, and page scripts all move the scroller without going
+             * through this animator. If the position is no longer the one we
+             * wrote, they have taken over: abandon the animation so it cannot
+             * pull the page back towards our now stale target. The small
+             * tolerance absorbs sub-pixel rounding of scrollTop/scrollLeft.
+             */
+            const current = getScroll(scroller, animator.axis);
+            if (
+                animator.applied !== null &&
+                Math.abs(current - animator.applied) > 2
+            ) {
+                log("external scroll, yielding", animator.axis, scroller);
+                animator.scroller = null;
+                animator.applied = null;
+                if (animator.held && animator.held.timer) clearTimeout(animator.held.timer);
+                animator.held = null;
+                return;
+            }
+
             if (animator.held && !animator.held.paused && animator.held.scroller === scroller) {
                 animator.target = Math.max(
                     0,
@@ -281,13 +306,13 @@
                 );
             }
 
-            const current = getScroll(scroller, animator.axis);
             const remaining = animator.target - current;
 
             if (Math.abs(remaining) < 0.5) {
                 setScroll(scroller, animator.axis, animator.target);
                 if (animator.held && animator.held.timer) clearTimeout(animator.held.timer);
                 animator.scroller = null;
+                animator.applied = null;
                 animator.held = null;
                 return;
             }
@@ -295,7 +320,9 @@
             // Exponential ease-out. Time-based, so it feels the same at any
             // refresh rate.
             const factor = 1 - Math.exp(-elapsed / SMOOTH_TAU);
-            setScroll(scroller, animator.axis, current + remaining * factor);
+            const next = current + remaining * factor;
+            setScroll(scroller, animator.axis, next);
+            animator.applied = next;
 
             animator.frame = requestAnimationFrame((time) => animate(animator, time));
         }
@@ -311,6 +338,7 @@
             if (animator.scroller && animator.scroller !== scroller) {
                 cancelAnimationFrame(animator.frame);
                 animator.scroller = null;
+                animator.applied = null;
                 if (animator.held && animator.held.timer) clearTimeout(animator.held.timer);
                 animator.held = null;
             }
@@ -318,6 +346,10 @@
             if (!animator.scroller) {
                 animator.scroller = scroller;
                 animator.target = getScroll(scroller, animator.axis);
+                // Compare the first frame against the position we started
+                // from, so a scroll that lands between keydown and the first
+                // animation frame is detected too.
+                animator.applied = animator.target;
                 animator.frame = 0;
             }
 

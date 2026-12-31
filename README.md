@@ -4,12 +4,7 @@ A single Tampermonkey userscript that makes Vimium work on pages whose scrolling
 
 **Repository:** [github.com/Chromiell/TamperMonkeyVimium](https://github.com/Chromiell/TamperMonkeyVimium)
 
-This project merges two earlier userscripts:
-
-- [Vimium Scroll](https://github.com/Chromiell/TamperMonkeyVimiumScroll) — `h`/`j`/`k`/`l` scroll the container you are looking at, horizontally and vertically, instead of only the page.
-- [Vimium Mouseenter Hover Bridge](https://github.com/Chromiell/TamperMonkeyVimiumHoverBridge) — bridges Vimium's synthetic `mouseover`/`mouseout` to `mouseenter`/`mouseleave`, so hover menus open from hints.
-
-Both halves are independent. You can use either feature without the other.
+The script combines two independent halves — scrolling and the hover bridge — and you can use either feature without the other. It requires the [Vimium](https://vimium.github.io/) extension for Chrome or Firefox.
 
 ## 🚀 Key Features
 
@@ -35,20 +30,27 @@ Both halves are independent. You can use either feature without the other.
 
 ### Both
 
-- **No dependencies:** Plain DOM APIs, `@grant none`, safe to use alongside other userscripts.
+- **No extra dependencies:** Apart from Vimium itself, it uses plain DOM APIs with `@grant none`, and is safe to use alongside other userscripts.
 
 ## 🛠️ Installation Guide
 
-### 1. Install a Userscript Manager
+### 1. Install Vimium
+
+This userscript extends Vimium and depends on it, so install it first:
+
+- [Vimium for Chrome / Brave / Edge](https://chromewebstore.google.com/detail/vimium/dbepggeogbaibhgnhhndojpepiihcmeb)
+- [Vimium for Firefox](https://addons.mozilla.org/en-US/firefox/addon/vimium-ff/)
+
+### 2. Install a Userscript Manager
 
 Install **Tampermonkey** or **Violentmonkey**:
 
 - [Tampermonkey for Chrome / Brave / Edge](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo)
 - [Tampermonkey for Firefox](https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/)
 
-### 2. One-Click Installation
+### 3. One-Click Installation
 
-Once the extension is installed, click the link below to let Tampermonkey parse and install the script automatically:
+Once Vimium and the userscript manager are installed, click the link below to let Tampermonkey parse and install the script automatically:
 
 👉 **[Click here to Install/Update the Script](https://raw.githubusercontent.com/Chromiell/TamperMonkeyVimium/refs/heads/main/vimium-scroll-hover.user.js)**
 
